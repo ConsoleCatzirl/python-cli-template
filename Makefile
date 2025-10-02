@@ -2,19 +2,21 @@ SHELL := /bin/bash
 
 
 PY_MODULE := cli_template
-PY_SCRIPT := .venv/bin/template-cli  # from 'console_scripts' in setup.cfg
+PY_SCRIPT := .venv/bin/cli-template  # from 'console_scripts' in setup.cfg
 PY_FILES  := $(shell find $(PY_MODULE) -type f -name '*.py')
 
+.PHONY: default
+default: test $(PY_SCRIPT)
 
 .PHONY: all
-all: test $(PY_SCRIPT)
+all: update default
 
 
 $(PY_SCRIPT): .venv requirements.txt pyproject.toml setup.cfg setup.py $(PY_FILES)
 	.venv/bin/pip3 install .
 
 
-.venv: /usr/bin/python3 requirements.txt test-requirements.txt
+.venv: /usr/bin/python3
 	/usr/bin/python3 -m venv --clear .venv
 	@make update
 
@@ -25,8 +27,7 @@ test: .venv
 
 
 .PHONY: update
-update: .venv
-	.venv/bin/pip3 install --upgrade pip wheel
+update: .venv requirements.txt test-requirements.txt
 	.venv/bin/pip3 install --upgrade --upgrade-strategy eager -r requirements.txt
 	.venv/bin/pip3 install --upgrade --upgrade-strategy eager -r test-requirements.txt
 

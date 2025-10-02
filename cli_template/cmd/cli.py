@@ -16,9 +16,16 @@
 
 import argparse
 import logging
+import pathlib
 
 
-class App:
+from cli_template.app.worker import Worker
+from cli_template.app.config import Config
+
+from ruamel.yaml import YAML
+
+
+class CLI:
     def __init__(self):
         self.log = None
         self.args = None
@@ -28,6 +35,10 @@ class App:
         parser.add_argument('-v', '--verbose',
                             action='count', dest='verbose',
                             help='Increase verbosity')
+        parser.add_argument('-c', '--config',
+                            action='store', dest='config',
+                            help='Path to config file')
+        self.args = parser.parse_args()
 
     def setup_logging(self, level):
         root_log = logging.getLogger()
@@ -38,12 +49,29 @@ class App:
         sh.setFormatter(logging.Formatter(fmt))
         root_log.addHandler(sh)
 
-        self.log = logging.getLogger('python_cli')
+        self.log = logging.getLogger(__name__)
         self.log.setLevel(level)
+
+    def read_config(self, path):
+        conf = Config()
+
+        if not path:
+            self.log.debug("Default Configuration")
+            return conf
+
+        self.log.debug("Reading Config")
+
+        reader = YAML(typ='safe')
+        _path = pathlib.Path(path)
+        yaml = reader.load(_path)
+
+        conf.read_dict(yaml)
+        return conf
 
     def run(self):
         self.parse_args()
 
+        # Set up logging
         if self.args.verbose is None:
             self.setup_logging(level=logging.WARNING)
         elif self.args.verbose == 1:
@@ -51,6 +79,24 @@ class App:
         else:
             self.setup_logging(level=logging.DEBUG)
 
-        self.log.info("Running")
+        # Read configuration
+        config = None
+        try:
+            config = self.read_config(self.args.config)
+            if config is None:
+                self.log.error("Failed to load config file")
+                return 1
+        except Exception as exc:
+            self.log.exception(f"Failed to read config file: {exc}")
+            return 1
 
+        # Run Worker
+        try:
+            worker = Worker(config)
+            worker.work()
+        except Exception as exc:
+            self.log.exception(f"Worker failed: {exc}")
+            return 2
+
+        # Clean exit
         return 0

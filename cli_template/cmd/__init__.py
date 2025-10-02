@@ -14,9 +14,10 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-from python_cli.cmd.app import App
+from cli_template.cmd.cli import CLI
 
 
 def main():
-    app = App()
-    return app.run()
+    runner = CLI()
+    retval = runner.run()
+    return retval
